@@ -17,7 +17,8 @@ jobs:
           CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
         run: |
           today=$(TZ=Asia/Seoul date +%F)
-          [ "$today" \< "2026-12-11" ] && { echo "시작일(12/11) 전, 통과"; exit 0; }
+          # 수동 실행은 시작일 전에도 전체 체크를 돌린다 (테스트용)
+          [ "$today" \< "2026-12-11" ] && [ "${{ github.event_name }}" = "schedule" ] && { echo "시작일(12/11) 전, 통과"; exit 0; }
 
           # 1) 레포에 오늘 회고가 있으면 통과
           ls docs/ai-feedback/${today}-*.md >/dev/null 2>&1 && { echo "레포 회고 있음, 통과"; exit 0; }
