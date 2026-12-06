@@ -1,0 +1,33 @@
+name: 회고 리마인더
+
+on:
+  schedule:
+    - cron: '0 13 * * *' # 22:00 KST
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 오늘 회고 확인, 없으면 디스코드 알림
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          ls docs/ai-feedback/${today}-*.md >/dev/null 2>&1 && { echo "회고 있음, 통과"; exit 0; }
+          # 연속 결석일 계산 (최근 30일만 본다)
+          streak=0
+          for i in $(seq 0 30); do
+            d=$(TZ=Asia/Seoul date -d "-$i day" +%F)
+            ls docs/ai-feedback/${d}-*.md >/dev/null 2>&1 && break
+            streak=$((streak+1))
+          done
+          case $streak in
+            1) msg="🦉 오늘 회고 아직이야? 듀오는 기다리고 있어." ;;
+            2) msg="🦉 이틀째다? 회고는 널 기억하고 있어." ;;
+            3) msg="🦉 3일째. 슬슬 무서워질 거야." ;;
+            *) msg="🦉 ${streak}일째 회고 없음. 듀오의 눈빛이 차가워진다…" ;;
+          esac
+          curl -sf -H "Content-Type: application/json" \
+            -d "{\"content\":\"$msg\"}" "$WEBHOOK"
