@@ -1,0 +1,27 @@
+name: 이벤트 크롤러
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # 09:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 크롤링 후 새 이벤트 전송
+        env:
+          EVENT_WEBHOOK: ${{ secrets.DISCORD_EVENT_WEBHOOK }}
+        run: bash scripts/event-crawler.sh
+      - name: seen 파일 커밋
+        run: |
+          [ -z "$(git status --porcelain .github/event-bot-seen.txt)" ] && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/event-bot-seen.txt
+          git commit -m "자동: 이벤트 크롤러 seen 갱신"
+          git push
